@@ -124,6 +124,13 @@ Requires Rust 1.85 or newer and make.
 | make docker-build | Build the local container image.                           |
 | make clean        | Remove this project's build outputs.                       |
 
+Pull request checks run Rust tests, formatting, Clippy, release-version tests,
+and Rust 1.85 compatibility. To require maintainer approval for external PRs,
+set **Settings → Actions → General → Approval for running fork pull request
+workflows from contributors → Require approval for all external contributors**.
+This is a repository setting, not a workflow permission. Manual runs require
+repository write access.
+
 ## LICENSE
 
 [MIT license](LICENSE).
