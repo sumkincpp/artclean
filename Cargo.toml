@@ -1,0 +1,19 @@
+[package]
+name = "artclean"
+version = "0.0.0-dev"
+edition = "2024"
+rust-version = "1.85"
+description = "Find and clean development artifacts, with dry run by default"
+license = "MIT"
+
+[dependencies]
+# Parsing only; `serde` enables the Value/Table API without derive macros.
+# TOML writing and insertion-order preservation remain disabled.
+toml = { version = "1.2", default-features = false, features = ["parse", "std", "serde"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,27 @@
+# Built-in defaults, using the same schema as --config files.
+
+[[rules]]
+id = "python"
+required_files = ["pyvenv.cfg"]
+any_directories = ["bin", "Scripts"]
+
+[[rules]]
+id = "rust"
+directory_names = ["target"]
+parent_markers = ["Cargo.toml"]
+any_files = [".rustc_info.json", "CACHEDIR.TAG"]
+
+[rules.command]
+binary = "cargo"
+args = ["clean", "--offline", "--target-dir", "{path}"]
+env = { RUSTUP_AUTO_INSTALL = "0", CARGO_NET_OFFLINE = "true", CARGO_BUILD_BUILD_DIR = "{path}" }
+
+[[rules]]
+id = "go"
+project = true
+required_files = ["go.mod"]
+
+[rules.command]
+binary = "go"
+args = ["clean", "./..."]
+env = { GOTOOLCHAIN = "local", GO111MODULE = "on", GOFLAGS = "-mod=readonly", GOWORK = "off", GOPROXY = "off", GOSUMDB = "off", GOTELEMETRY = "off" }
