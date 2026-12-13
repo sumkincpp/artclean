@@ -1,3 +1,8 @@
+//! Build read-only cleanup plans without running commands or deleting files.
+//!
+//! Discovery skips symlinks and version-control metadata. Errors are retained in
+//! the plan and block cleanup, even when other candidates were found.
+
 use crate::rules::{Rule, is_excluded};
 use crate::tools::{Invocation, Tools};
 use std::fs::{self, Metadata};

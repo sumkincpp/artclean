@@ -1,3 +1,8 @@
+//! Parse declarative rules and match directory names and real marker paths.
+//!
+//! Configuration is explicit, limited to 1 MiB, and rejects unknown fields.
+//! Cleanup commands are trusted executables; they are not sandboxed.
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Read};
@@ -5,28 +10,41 @@ use std::path::{Component, Path, PathBuf};
 
 const MAX_CONFIG: u64 = 1024 * 1024;
 
+/// A trusted cleanup command, executed directly without shell interpolation.
 #[derive(Clone, Debug)]
 pub struct Command {
+    /// Single executable name to resolve on `PATH`.
     pub binary: String,
+    /// Literal arguments or whole `{path}` / `{parent}` placeholders.
     pub args: Vec<String>,
+    /// Environment overrides, supporting the same whole-value placeholders.
     pub env: BTreeMap<String, String>,
 }
 
 /// All populated predicates must match. Alternatives within `any_*` use OR.
 #[derive(Clone, Debug, Default)]
 pub struct Rule {
+    /// Unique name used by the CLI's rule filter and report.
     pub id: String,
     /// Project rules run a command in the matched folder and never remove it.
     pub project: bool,
+    /// Optional cleanup command; project rules must provide one.
     pub command: Option<Command>,
+    /// Allowed final directory names; empty accepts any name.
     pub directory_names: Vec<String>,
+    /// Files that must all exist in the matched folder's parent.
     pub parent_markers: Vec<String>,
+    /// Files that must all exist inside the matched folder.
     pub required_files: Vec<String>,
+    /// Directories that must all exist inside the matched folder.
     pub required_directories: Vec<String>,
+    /// At least one of these files must exist, unless the list is empty.
     pub any_files: Vec<String>,
+    /// At least one of these directories must exist, unless the list is empty.
     pub any_directories: Vec<String>,
 }
 
+/// Parse the bundled rules, returning an error if their configuration is invalid.
 pub fn builtins() -> Result<Vec<Rule>, String> {
     let mut rules = Vec::new();
     parse(include_str!("../rules/builtin.toml"), &mut rules)
@@ -34,6 +52,7 @@ pub fn builtins() -> Result<Vec<Rule>, String> {
     Ok(rules)
 }
 
+/// Reject empty, absolute, parent-traversing, or backslash-containing paths.
 pub fn validate_relative(path: &Path) -> Result<(), String> {
     if path.as_os_str().is_empty()
         || !path.components().all(|c| matches!(c, Component::Normal(_)))
@@ -97,6 +116,9 @@ fn any_marker(base: &Path, paths: &[String], directory: bool) -> io::Result<bool
 }
 
 impl Rule {
+    /// Test every populated predicate without following marker symlinks.
+    ///
+    /// Returns an error on filesystem inspection failures other than absence.
     pub fn matches(&self, path: &Path) -> io::Result<bool> {
         if !self.directory_names.is_empty()
             && !self
@@ -115,6 +137,7 @@ impl Rule {
         )
     }
 
+    /// Describe the predicates used to identify a matching folder.
     pub fn reason(&self) -> String {
         let mut reasons = Vec::new();
         if !self.directory_names.is_empty() {
@@ -139,6 +162,10 @@ impl Rule {
     }
 }
 
+/// Append rules from a UTF-8 TOML file, leaving `rules` unchanged on failure.
+///
+/// Returns an error for unreadable files, invalid rules, duplicate IDs, or input
+/// exceeding 1 MiB. Commands in the file must be trusted by the caller.
 pub fn load(path: &Path, rules: &mut Vec<Rule>) -> Result<(), String> {
     let mut contents = String::new();
     fs::File::open(path)
@@ -308,6 +335,9 @@ fn parse_command(value: &toml::Value) -> Result<Command, String> {
     })
 }
 
+/// Keep only the requested IDs, or all rules when `only` is absent.
+///
+/// Unknown IDs return an error before changing the rule list.
 pub fn select(rules: &mut Vec<Rule>, only: Option<&[String]>) -> Result<(), String> {
     if let Some(ids) = only {
         for id in ids {
@@ -320,6 +350,7 @@ pub fn select(rules: &mut Vec<Rule>, only: Option<&[String]>) -> Result<(), Stri
     Ok(())
 }
 
+/// Match VCS metadata, excluded names, or root-relative excluded subtrees.
 pub fn is_excluded(root: &Path, path: &Path, excludes: &[PathBuf]) -> bool {
     let relative = path.strip_prefix(root).unwrap_or(path);
     path.file_name()

@@ -1,17 +1,29 @@
+//! Execute discovered cleanup actions after rechecking paths and exclusions.
+
 use crate::scan::{Candidate, Identity, Plan, measure, project_protected};
 use std::fs;
 use std::io;
 use std::path::{Component, PathBuf};
 
+/// Successful cleanup targets, observed sizes, and failures from execution.
 #[derive(Debug, Default)]
 pub struct Outcome {
+    /// Absolute paths whose cleanup action completed successfully.
     pub cleaned: Vec<PathBuf>,
     /// Logical bytes removed, measured before and after each cleanup.
     pub bytes: u64,
+    /// Successful project commands whose removed size cannot be measured.
     pub unknown_sizes: usize,
+    /// Failures encountered while validating or cleaning targets.
     pub errors: Vec<String>,
 }
 
+/// Execute a plan, potentially deleting artifacts or running trusted commands.
+///
+/// The caller must obtain any required user confirmation. Discovery errors block
+/// the whole plan; failures during cleanup are collected in [`Outcome::errors`]
+/// while remaining candidates are attempted. Paths, markers, and exclusions are
+/// rechecked before each action, but callers should pause concurrent builds.
 pub fn execute(plan: &Plan) -> Outcome {
     let mut outcome = Outcome::default();
     if !plan.errors.is_empty() {

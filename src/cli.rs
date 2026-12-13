@@ -1,6 +1,9 @@
+//! Parse CLI arguments while preserving non-UTF-8 filesystem paths.
+
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+/// User-facing command-line usage and option reference.
 pub const HELP: &str = "artclean — find and clean development artifacts
 
 Usage: artclean <folder> [OPTIONS]
@@ -19,24 +22,39 @@ Options:
 Symbolic links are skipped. The supplied folder itself is never deleted.
 ";
 
+/// Arguments for one scan, with dry run as the default.
 #[derive(Debug)]
 pub struct Options {
+    /// Folder to scan.
     pub root: PathBuf,
+    /// Explicitly allow cleanup after confirmation.
     pub delete: bool,
+    /// Skip confirmation; accepted only together with `delete`.
     pub yes: bool,
+    /// Include explanations and exact byte counts in the report.
     pub verbose: bool,
+    /// Rule IDs to select, or all rules when absent.
     pub rules: Option<Vec<String>>,
+    /// Names or root-relative paths to protect.
     pub exclude: Vec<PathBuf>,
+    /// Explicit file of additional declarative rules.
     pub config: Option<PathBuf>,
 }
 
+/// Requested CLI operation.
 #[derive(Debug)]
 pub enum Command {
+    /// Scan and optionally clean a folder.
     Run(Options),
+    /// Print the command-line reference.
     Help,
+    /// Print the package version.
     Version,
 }
 
+/// Parse arguments excluding the executable name.
+///
+/// Invalid or conflicting options return a user-facing error message.
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String> {
     let mut args = args.into_iter();
     let mut root = None;

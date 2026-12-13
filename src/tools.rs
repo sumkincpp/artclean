@@ -1,3 +1,5 @@
+//! Resolve cleanup executables once per scan and run them without a shell.
+
 use crate::rules::{Command as CommandRule, Rule};
 use crate::scan::Identity;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6,12 +8,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+/// Available cleanup executables; the default contains no tools.
 #[derive(Debug, Default)]
 pub struct Tools {
     programs: BTreeMap<String, PathBuf>,
 }
 
 impl Tools {
+    /// Find each rule's executable on `PATH`, omitting unavailable tools.
     pub fn discover(rules: &[Rule]) -> Self {
         let mut tools = Self::default();
         for name in rules
