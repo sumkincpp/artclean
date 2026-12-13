@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+# Require approval for all external contributors in Settings > Actions > General.
+# GitHub enforces that policy before running PR-controlled workflow code.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Rust and release checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+      - name: Test, format, and lint
+        run: make test check
+      - name: Test release versioning
+        run: python -m unittest discover -s tests -p 'test_release_version.py'
+      - name: Install minimum supported Rust
+        run: rustup toolchain install 1.85.0 --profile minimal
+      - name: Test minimum supported Rust
+        run: cargo +1.85.0 test --locked

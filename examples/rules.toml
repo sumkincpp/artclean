@@ -1,0 +1,13 @@
+# Exact directory names and parent markers combine with AND.
+# This explicitly opts in to removing .go-build beneath Go project roots.
+[[rules]]
+id = "go-local-build"
+directory_names = [".go-build"]
+parent_markers = ["go.mod"]
+
+# Add a project's custom Cargo output directory.
+[[rules]]
+id = "rust-custom-target"
+directory_names = ["cargo-output"]
+parent_markers = ["Cargo.toml"]
+any_files = [".rustc_info.json", "CACHEDIR.TAG"]

@@ -1,0 +1,28 @@
+[changelog]
+header = "# Changelog\n\n"
+body = """
+{% if version %}## {{ version }}{% else %}## Unreleased{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group }}
+
+{% for commit in commits -%}
+- {{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+postprocessors = [{ pattern = '\n+\z', replace = "\n" }]
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+use_branch_tags = true
+tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+([+-].*)?$'
+sort_commits = "newest"
+commit_parsers = [
+    { message = "^feat", group = "Features" },
+    { message = "^fix", group = "Fixes" },
+    { message = "^perf", group = "Performance" },
+    { message = "^docs", group = "Documentation" },
+    { message = ".*", group = "Other changes" },
+]
