@@ -17,9 +17,30 @@ env:
   RUSTUP_TOOLCHAIN: "1.100.0"
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Test
+        run: cargo test --locked
+
   check:
-    name: Rust and release checks
+    name: Lints, release versioning, and minimum Rust
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -31,8 +52,8 @@ jobs:
           python-version: "3.12"
       - name: Install Rust
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
-      - name: Test, format, and lint
-        run: make test check
+      - name: Check formatting and lints
+        run: make check
       - name: Test release versioning
         run: python -m unittest discover -s tests -p 'test_release_version.py'
       - name: Install minimum supported Rust
