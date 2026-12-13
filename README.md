@@ -1,13 +1,11 @@
 # artclean
 
-> Disclaimer: developed with AI assistance using GPT-6.1-Sol (high).
+> Disclaimer: developed with AI assistance using GPT-6.1-Sol.
 
 **Artifacts Cleaner (artclean)** is a development tool to clean build artifacts for many projects at once.
 Point it at a folder containing your projects and it will list folders with reclaimable space.
 
 Currently supported artifacts are Python virtual environments, Rust target folders, and Go build outputs.
-
-**Dry run by default; add --delete to clean.**
 
 > Note: of course this project could have been a single bash/awk/perl one liner.
 
@@ -24,16 +22,29 @@ sudo mkdir -p /usr/local/bin
 sudo install -m 755 artclean /usr/local/bin/artclean
 ```
 
-Windows: download artclean-Windows-x86_64.exe from
-[Releases](https://github.com/sumkincpp/artcleaner/releases), rename it to
-artclean.exe, and put it on PATH. Archives and pre-releases are also available there.
-No Rust installation is needed.
+Windows: download artclean-Windows-x86_64.exe from [Releases](https://github.com/sumkincpp/artcleaner/releases),
+rename it to artclean.exe, and put it on PATH. 
 
 ## Usage
 
+By default reclaimable space is only inspected (**dry-run** mode):
+
 ```sh
-artclean ~/projects
+$ artclean ~/projects
+Dry run: /home/user/projects
+
+        SIZE  FOLDER          RULE
+    8.00 GiB  backend/target  rust
+  144.53 MiB  app/.venv2      python
+
+2 cleanup targets · 8.14 GiB estimated
+No changes made. Run with --delete to clean.
+Elapsed: 661 ms
 ```
+
+Add `--delete` flag for interactive cleanup.
+
+Other options are:
 
 ```console
 $ artclean --help
@@ -57,24 +68,9 @@ Symbolic links are skipped. The supplied folder itself is never deleted.
 
 - Use `--rules python,rust` to select rules and `--exclude vendor` to protect folders.
 - Excluded paths are relative to the scanned folder; single names match anywhere.
-- An exclusion inside an artifact protects the whole artifact.
+- `--delete` asks for confirmation (`[y/N]`)
+- use `--delete --yes` for scripts or noninteractive terminals.
 
-Example output:
-
-```text
-Dry run: /home/user/projects
-
-        SIZE  FOLDER          RULE
-    8.00 GiB  backend/target  rust
-  144.53 MiB  app/.venv2      python
-
-2 cleanup targets · 8.14 GiB estimated
-No changes made. Run with --delete to clean.
-Elapsed: 661 ms
-```
-
-Largest folders appear first; unknown sizes appear last. `--delete` asks for
-confirmation (`[y/N]`); use `--delete --yes` for scripts or noninteractive terminals.
 
 ## Rules
 
@@ -82,20 +78,14 @@ Built-in rules are bundled from [rules/builtin.toml](rules/builtin.toml).
 
 | Rule   | Matches                                                                                                                          |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| python | Any folder with pyvenv.cfg and bin/ or Scripts/.                                                                                 |
+| python | Virual environments: any folder with pyvenv.cfg and bin/ or Scripts/.                                                            |
 | rust   | target/ beside Cargo.toml, containing .rustc_info.json or CACHEDIR.TAG; uses Cargo when available, otherwise removes the folder. |
 | go     | Folders with go.mod; runs go clean ./... when Go is available.                                                                   |
 
-Load additional rules with `--config rules.toml`; see [examples/rules.toml](examples/rules.toml).
+To load additional rules use `--config rules.toml`, see [examples/rules.toml](examples/rules.toml).
 
-Rules match artifact folders and optionally declare a cleanup command; see the
-[rule reference](rules/README.md). Dry runs launch no commands.
-Go project cleanup has an unknown size and is skipped when Go is unavailable.
-An excluded path inside a Go project protects the whole project. Custom Cargo
-output locations need explicit rules. Global Go caches and module downloads are left alone.
-
-Symlinks and version-control metadata are skipped. The supplied folder is never
-deleted. Pause builds while cleaning. Reported sizes may differ from reclaimed space.
+- Rules match artifact folders and optionally declare a cleanup command; see the [rule reference](rules/README.md).
+- Go project cleanup has an unknown size and is skipped when Go is unavailable.
 
 ## Docker
 
@@ -123,13 +113,6 @@ Requires Rust 1.85 or newer and make.
 | make fmt          | Apply code formatting.                                     |
 | make docker-build | Build the local container image.                           |
 | make clean        | Remove this project's build outputs.                       |
-
-Pull request checks run Rust tests, formatting, Clippy, release-version tests,
-and Rust 1.85 compatibility. To require maintainer approval for external PRs,
-set **Settings → Actions → General → Approval for running fork pull request
-workflows from contributors → Require approval for all external contributors**.
-This is a repository setting, not a workflow permission. Manual runs require
-repository write access.
 
 ## LICENSE
 
