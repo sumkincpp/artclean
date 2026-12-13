@@ -42,17 +42,34 @@ impl Identity {
     }
 }
 
+/// A discovered artifact or project, with its cleanup action fixed at discovery.
 #[derive(Debug)]
 pub struct Candidate {
-    pub path: PathBuf,
+    pub(crate) path: PathBuf,
     /// Unknown for project commands, which do not enumerate build outputs.
-    pub bytes: Option<u64>,
-    pub rule: Rule,
-    pub command: Option<Invocation>,
+    pub(crate) bytes: Option<u64>,
+    pub(crate) rule: Rule,
+    pub(crate) command: Option<Invocation>,
     pub(crate) identity: Identity,
 }
 
 impl Candidate {
+    /// Absolute path of the matched artifact or project.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Logical file size at discovery; project commands have unknown size.
+    pub fn bytes(&self) -> Option<u64> {
+        self.bytes
+    }
+
+    /// The matching rule, as captured at discovery.
+    pub fn rule(&self) -> &Rule {
+        &self.rule
+    }
+
+    /// Explain the matching predicates and selected cleanup action.
     pub fn reason(&self) -> String {
         let reason = self.rule.reason();
         match (&self.command, &self.rule.command) {
@@ -65,21 +82,66 @@ impl Candidate {
     }
 }
 
+/// Discovery results whose candidates and errors cannot be changed by callers.
+///
+/// Inspect [`Self::errors`] before offering cleanup. [`crate::clean::execute`]
+/// refuses every candidate if discovery was incomplete.
+///
+/// ```compile_fail
+/// fn discard_errors(plan: &mut artclean::scan::Plan) {
+///     plan.errors.clear();
+/// }
+/// ```
 #[derive(Debug)]
 pub struct Plan {
-    pub root: PathBuf,
-    pub candidates: Vec<Candidate>,
-    pub errors: Vec<String>,
-    pub protected: Vec<PathBuf>,
-    pub notes: Vec<String>,
+    pub(crate) root: PathBuf,
+    pub(crate) candidates: Vec<Candidate>,
+    pub(crate) errors: Vec<String>,
+    pub(crate) protected: Vec<PathBuf>,
+    pub(crate) notes: Vec<String>,
     pub(crate) excludes: Vec<PathBuf>,
     pub(crate) root_identity: Identity,
 }
 
+impl Plan {
+    /// Canonical scan root, which is never removed by cleanup.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Cleanup candidates, largest first, followed by those with unknown sizes.
+    pub fn candidates(&self) -> &[Candidate] {
+        &self.candidates
+    }
+
+    /// Discovery failures that block execution of the entire plan.
+    pub fn errors(&self) -> &[String] {
+        &self.errors
+    }
+
+    /// Matched folders protected by exclusions within their contents.
+    pub fn protected(&self) -> &[PathBuf] {
+        &self.protected
+    }
+
+    /// Informational messages, including skipped project commands.
+    pub fn notes(&self) -> &[String] {
+        &self.notes
+    }
+}
+
+/// Discover candidates and resolve their cleanup tools from `PATH`.
+///
+/// Returns an error if the supplied root cannot be opened as a real directory.
+/// Failures while scanning descendants are recorded in [`Plan::errors`].
 pub fn discover(root: &Path, rules: &[Rule], excludes: &[PathBuf]) -> io::Result<Plan> {
     discover_with_tools(root, rules, excludes, &Tools::discover(rules))
 }
 
+/// Discover candidates using an already resolved set of tools.
+///
+/// Use [`Tools::default`] to disable cleanup commands, for example in tests.
+/// Root and descendant failures are handled as in [`discover`].
 pub fn discover_with_tools(
     root: &Path,
     rules: &[Rule],

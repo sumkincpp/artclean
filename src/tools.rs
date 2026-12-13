@@ -70,11 +70,11 @@ fn find_program(name: &str) -> Option<PathBuf> {
 }
 
 #[derive(Clone, Debug)]
-pub struct Invocation {
-    pub program: PathBuf,
-    pub args: Vec<OsString>,
-    pub cwd: PathBuf,
-    pub env: Vec<(OsString, OsString)>,
+pub(crate) struct Invocation {
+    program: PathBuf,
+    args: Vec<OsString>,
+    cwd: PathBuf,
+    env: Vec<(OsString, OsString)>,
     identity: Identity,
     cwd_identity: Identity,
 }

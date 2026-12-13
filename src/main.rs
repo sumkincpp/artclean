@@ -56,21 +56,21 @@ fn execute(options: cli::Options) -> Result<u8, String> {
         write_report(&mut out, &plan, &options).map_err(|error| error.to_string())?;
         out.flush().map_err(|error| error.to_string())?;
     }
-    for path in &plan.protected {
+    for path in plan.protected() {
         eprintln!("artclean: protected {:?}: contains an excluded path", path);
     }
-    for note in &plan.notes {
+    for note in plan.notes() {
         eprintln!("artclean: {note}");
     }
-    for error in &plan.errors {
+    for error in plan.errors() {
         eprintln!("artclean: {error}");
     }
     if options.delete {
-        if !plan.errors.is_empty() {
+        if !plan.errors().is_empty() {
             eprintln!("artclean: cleanup refused because discovery was incomplete");
             return Ok(1);
         }
-        if !plan.candidates.is_empty() && !options.yes {
+        if !plan.candidates().is_empty() && !options.yes {
             let stdin = io::stdin();
             if !stdin.is_terminal() {
                 return Err("--delete requires an interactive terminal; use --delete --yes to skip confirmation".into());
@@ -78,7 +78,7 @@ fn execute(options: cli::Options) -> Result<u8, String> {
             if !confirm(
                 &mut stdin.lock(),
                 &mut io::stdout().lock(),
-                plan.candidates.len(),
+                plan.candidates().len(),
             )
             .map_err(|error| error.to_string())?
             {
@@ -88,7 +88,7 @@ fn execute(options: cli::Options) -> Result<u8, String> {
         }
         let outcome = clean::execute(&plan);
         for path in &outcome.cleaned {
-            println!("Cleaned {}", relative_path(&plan.root, path));
+            println!("Cleaned {}", relative_path(plan.root(), path));
         }
         println!(
             "Cleaned {} cleanup target{} · {}",
@@ -101,7 +101,7 @@ fn execute(options: cli::Options) -> Result<u8, String> {
         }
         Ok(u8::from(!outcome.errors.is_empty()))
     } else {
-        Ok(u8::from(!plan.errors.is_empty()))
+        Ok(u8::from(!plan.errors().is_empty()))
     }
 }
 
@@ -114,18 +114,18 @@ fn write_report(out: &mut impl Write, plan: &scan::Plan, options: &cli::Options)
         } else {
             "Dry run"
         },
-        display_path(&plan.root)
+        display_path(plan.root())
     )?;
     let rows: Vec<_> = plan
-        .candidates
+        .candidates()
         .iter()
         .map(|candidate| {
             (
                 candidate
-                    .bytes
+                    .bytes()
                     .map(|bytes| format_size(u128::from(bytes)))
                     .unwrap_or_else(|| "unknown".into()),
-                relative_path(&plan.root, &candidate.path),
+                relative_path(plan.root(), candidate.path()),
                 candidate,
             )
         })
@@ -152,11 +152,11 @@ fn write_report(out: &mut impl Write, plan: &scan::Plan, options: &cli::Options)
             writeln!(
                 out,
                 "  {size:>size_width$}  {path:path_width$}  {}",
-                candidate.rule.id
+                candidate.rule().id
             )?;
             if options.verbose {
                 write!(out, "    ")?;
-                if let Some(bytes) = candidate.bytes {
+                if let Some(bytes) = candidate.bytes() {
                     write!(out, "{bytes} bytes; ")?;
                 }
                 writeln!(out, "{}", candidate.reason())?;
@@ -165,14 +165,14 @@ fn write_report(out: &mut impl Write, plan: &scan::Plan, options: &cli::Options)
         writeln!(out)?;
     }
     let bytes = plan
-        .candidates
+        .candidates()
         .iter()
-        .filter_map(|candidate| candidate.bytes.map(u128::from))
+        .filter_map(|candidate| candidate.bytes().map(u128::from))
         .sum();
     let unknown = plan
-        .candidates
+        .candidates()
         .iter()
-        .filter(|candidate| candidate.bytes.is_none())
+        .filter(|candidate| candidate.bytes().is_none())
         .count();
     writeln!(
         out,

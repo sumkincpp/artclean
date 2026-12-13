@@ -85,8 +85,8 @@ fn mixed_tree_dry_run_and_explicit_deletion() {
     f.write("go/bin/service", "user-managed output");
     f.write("source/main.rs", "fn main() {}\n");
     let before = f.plan();
-    assert_eq!(before.candidates.len(), 2);
-    assert!(before.errors.is_empty());
+    assert_eq!(before.candidates().len(), 2);
+    assert!(before.errors().is_empty());
     let output = f.run(&[]);
     assert!(output.status.success(), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stdout).contains("No changes made"));
@@ -94,17 +94,17 @@ fn mixed_tree_dry_run_and_explicit_deletion() {
         fs::read_to_string(f.0.join("source/main.rs")).unwrap(),
         "fn main() {}\n"
     );
-    assert_eq!(f.plan().candidates.len(), 2);
+    assert_eq!(f.plan().candidates().len(), 2);
     let output = f.run(&["--delete", "--yes"]);
     assert!(output.status.success(), "{output:?}");
-    for candidate in before.candidates {
-        assert!(!candidate.path.exists());
+    for candidate in before.candidates() {
+        assert!(!candidate.path().exists());
     }
     assert!(f.0.join("source/main.rs").exists());
     assert!(f.0.join("go/cache/ab/cache-entry").exists());
     assert!(f.0.join("go/bin/service").exists());
     assert!(f.0.join("rust/Cargo.toml").exists());
-    assert!(f.plan().candidates.is_empty());
+    assert!(f.plan().candidates().is_empty());
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn table_lists_largest_folders_first_with_path_ties_and_optional_details() {
     assert!(output.status.success(), "{output:?}");
     let verbose = String::from_utf8_lossy(&output.stdout);
     assert!(verbose.contains("bytes; files:"), "{verbose}");
-    assert_eq!(f.plan().candidates.len(), 4);
+    assert_eq!(f.plan().candidates().len(), 4);
 }
 
 #[test]
@@ -192,7 +192,7 @@ fn ordinary_directory_names_are_not_artifacts() {
         "source/pyvenv.cfg",
         "example configuration without an environment layout",
     );
-    assert!(f.plan().candidates.is_empty());
+    assert!(f.plan().candidates().is_empty());
     assert!(f.run(&["--delete", "--yes"]).status.success());
     assert!(f.0.join("target/design").exists());
     assert!(f.0.join("source/pyvenv.cfg").exists());
@@ -204,7 +204,7 @@ fn detects_custom_environment_names_and_windows_layout() {
     f.venv("custom-environment");
     f.write("windows-env/pyvenv.cfg", "home = C:\\Python\n");
     f.write("windows-env/Scripts/python.exe", "python");
-    assert_eq!(f.plan().candidates.len(), 2);
+    assert_eq!(f.plan().candidates().len(), 2);
 }
 
 #[test]
@@ -217,8 +217,8 @@ fn rust_requires_project_context_and_cache_marker() {
         "Signature: 8a477f597d28d172789f06886806bc55\n",
     );
     let plan = f.plan();
-    assert_eq!(plan.candidates.len(), 1);
-    assert!(plan.candidates[0].path.ends_with("project/target"));
+    assert_eq!(plan.candidates().len(), 1);
+    assert!(plan.candidates()[0].path().ends_with("project/target"));
 }
 
 #[test]
@@ -227,13 +227,13 @@ fn nested_artifacts_are_counted_once() {
     f.venv(".venv");
     f.rust(".venv/package");
     let plan = f.plan();
-    assert_eq!(plan.candidates.len(), 1);
+    assert_eq!(plan.candidates().len(), 1);
     let expected = "home = /usr/bin\n".len()
         + "interpreter".len()
         + "[workspace]\n".len()
         + 2
         + "artifact".len();
-    assert_eq!(plan.candidates[0].bytes, Some(expected as u64));
+    assert_eq!(plan.candidates()[0].bytes(), Some(expected as u64));
     assert!(clean::execute(&plan).errors.is_empty());
     assert!(!f.0.join(".venv").exists());
 }
@@ -250,9 +250,9 @@ fn wide_artifacts_have_exact_sizes_and_respect_excluded_files() {
         expected += contents.len();
     }
     let plan = f.plan();
-    assert!(plan.errors.is_empty());
-    assert_eq!(plan.candidates.len(), 1);
-    assert_eq!(plan.candidates[0].bytes, Some(expected as u64));
+    assert!(plan.errors().is_empty());
+    assert_eq!(plan.candidates().len(), 1);
+    assert_eq!(plan.candidates()[0].bytes(), Some(expected as u64));
     let output = f.run(&["--delete", "--yes", "--exclude", ".venv/package-256.py"]);
     assert!(output.status.success(), "{output:?}");
     assert!(f.0.join(".venv/package-256.py").exists());
@@ -274,8 +274,8 @@ fn exclusion_added_inside_artifact_after_discovery_blocks_deletion() {
         &[PathBuf::from("keep.txt")],
     )
     .unwrap();
-    assert!(plan.errors.is_empty());
-    assert_eq!(plan.candidates.len(), 1);
+    assert!(plan.errors().is_empty());
+    assert_eq!(plan.candidates().len(), 1);
     // Adding a file below `deep` leaves the artifact root's metadata unchanged.
     f.write(".venv/deep/keep.txt", "keep");
     let outcome = clean::execute(&plan);
@@ -329,8 +329,8 @@ fn version_control_metadata_is_protected_even_inside_an_artifact() {
     f.venv(".venv");
     f.write(".venv/.git/HEAD", "keep");
     let plan = f.plan();
-    assert!(plan.candidates.is_empty());
-    assert_eq!(plan.protected.len(), 1);
+    assert!(plan.candidates().is_empty());
+    assert_eq!(plan.protected().len(), 1);
     assert!(f.run(&["--delete", "--yes"]).status.success());
     assert!(f.0.join(".git/fixture-env").exists());
     assert!(f.0.join(".venv/.git/HEAD").exists());
@@ -341,7 +341,7 @@ fn root_is_never_a_candidate() {
     let f = Fixture::new();
     f.write("pyvenv.cfg", "home = /usr/bin\n");
     f.write("bin/python", "interpreter");
-    assert!(f.plan().candidates.is_empty());
+    assert!(f.plan().candidates().is_empty());
     assert!(f.run(&["--delete", "--yes"]).status.success());
     assert!(f.0.join("pyvenv.cfg").exists());
 }
@@ -369,7 +369,7 @@ fn custom_config_adds_rules_without_automatic_project_loading() {
     f.write("project/go.mod", "module example.test/app\n");
     f.write("project/.go-build/output", "artifact");
     f.write("rules.toml", "[[rules]]\nid = 'go-local-build'\ndirectory_names = ['.go-build']\nparent_markers = ['go.mod']\n");
-    assert!(f.plan().candidates.is_empty());
+    assert!(f.plan().candidates().is_empty());
     let output = cli()
         .arg(&f.0)
         .args(["--config"])
@@ -538,7 +538,7 @@ fn changed_markers_abort_candidate_deletion() {
         ..rules::Rule::default()
     }];
     let plan = filesystem_plan(&f.0, &rules, &[]).unwrap();
-    assert_eq!(plan.candidates.len(), 1);
+    assert_eq!(plan.candidates().len(), 1);
     // Removing a nested marker leaves the candidate directory's identity unchanged.
     fs::remove_file(f.0.join("cache/markers/artifact.marker")).unwrap();
     let outcome = clean::execute(&plan);
@@ -563,9 +563,9 @@ mod unix {
         symlink(outside.0.join("data"), f.0.join(".venv/external-file")).unwrap();
         symlink(&outside.0, f.0.join(".venv/external-folder")).unwrap();
         let plan = f.plan();
-        assert_eq!(plan.candidates.len(), 1);
+        assert_eq!(plan.candidates().len(), 1);
         assert_eq!(
-            plan.candidates[0].bytes,
+            plan.candidates()[0].bytes(),
             Some(("home = /usr/bin\n".len() + "interpreter".len()) as u64)
         );
         assert!(clean::execute(&plan).errors.is_empty());
@@ -583,7 +583,7 @@ mod unix {
         symlink(outside.0.join("pyvenv.cfg"), f.0.join("fake/pyvenv.cfg")).unwrap();
         f.write("other/pyvenv.cfg", "home = /usr/bin\n");
         symlink(&outside.0, f.0.join("other/bin")).unwrap();
-        assert!(f.plan().candidates.is_empty());
+        assert!(f.plan().candidates().is_empty());
         assert!(filesystem_plan(&f.0.join("other/bin"), &rules::builtins().unwrap(), &[]).is_err());
         // A trailing slash must not turn a symlink root into an accepted root.
         let trailing = format!("{}/", f.0.join("other/bin").display());

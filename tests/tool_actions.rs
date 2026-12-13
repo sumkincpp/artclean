@@ -504,8 +504,8 @@ fn project_markers_and_exclusions_are_rechecked_before_command_execution() {
             ..rules::Rule::default()
         };
         let plan = scan::discover(&f.0, &[rule], &[PathBuf::from("keep")]).unwrap();
-        assert_eq!(plan.candidates.len(), 1);
-        assert_eq!(plan.candidates[0].bytes, None);
+        assert_eq!(plan.candidates().len(), 1);
+        assert_eq!(plan.candidates()[0].bytes(), None);
         if change == "marker" {
             fs::remove_file(f.0.join("go.mod")).unwrap();
         } else {
