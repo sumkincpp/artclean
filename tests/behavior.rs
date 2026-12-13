@@ -131,7 +131,8 @@ fn table_lists_largest_folders_first_with_path_ties_and_optional_details() {
         .iter()
         .zip(["b-large/.venv", "z-large/.venv", "a-small/.venv", "zero"])
     {
-        assert!(row.contains(path), "{stdout}");
+        let path = path.replace('/', std::path::MAIN_SEPARATOR_STR);
+        assert!(row.contains(&path), "{stdout}");
     }
     let header = stdout.lines().find(|line| line.contains("FOLDER")).unwrap();
     for row in &rows {
