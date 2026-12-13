@@ -125,6 +125,7 @@ impl Invocation {
             .current_dir(&self.cwd)
             .envs(self.env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::null())
+            .stdout(Stdio::null())
             .output()
             .map_err(|error| format!("{}: {error}", self.program.display()))?;
         if !output.status.success() {
