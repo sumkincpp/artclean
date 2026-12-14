@@ -15,6 +15,7 @@ permissions:
 env:
   RUSTUP_TOOLCHAIN: "1.100.0"
   CARGO_TERM_COLOR: always
+  PYTHON: python
 
 jobs:
   prepare:
@@ -29,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test release versioning
-        run: python -m unittest discover -s tests -p 'test_release_version.py'
+        run: make test-versioning
       - name: Apply release version
         if: github.ref_type == 'tag'
         env:
@@ -97,6 +98,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Install Make
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install make --yes --no-progress
       - name: Install Rust target
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "$TARGET"
       - name: Install musl linker
@@ -104,10 +109,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y musl-tools
-      - name: Test
-        run: cargo test --locked --target "$TARGET"
-      - name: Build
-        run: cargo build --release --locked --target "$TARGET"
+      - name: Test and build
+        run: CARGO_BUILD_TARGET="$TARGET" make test build
       - name: Check release binary
         run: |
           binary="target/$TARGET/release/artclean"

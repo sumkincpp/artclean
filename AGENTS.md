@@ -8,6 +8,6 @@
   cleanup; command failures must never trigger fallback deletion.
 - Test observable behavior and failure cases. Keep user documentation useful,
   including the README's `--help` output and Make target table.
-- Before finishing, run `make test check`,
-  `python3 -m unittest discover -s tests -p 'test_release_version.py'`, and
-  `cargo +1.85.0 test --locked` when changing Rust code or dependencies.
+- Before finishing, run `make ci` for Rust tests, formatting, Clippy, release
+  versioning tests, and minimum Rust compatibility. Install the Rust 1.85.0
+  toolchain first; use `MSRV=version` to override the minimum toolchain.

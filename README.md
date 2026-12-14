@@ -108,11 +108,19 @@ Requires Rust 1.85 or newer and make.
 | make build        | Build the release binary.                                  |
 | make dist         | Create a local binary archive and checksum (Python 3.11+). |
 | make changelog    | Generate a changelog in dist/ using git-cliff.             |
+| make ci           | Run all CI checks (Python 3.11+ and Rust 1.85.0 toolchain). |
 | make test         | Verify behavior after changes.                             |
+| make test-versioning | Test release versioning (Python 3.11+).                 |
+| make test-msrv    | Test with Rust 1.85.0 (override with MSRV=version).        |
 | make check        | Check formatting and lints before committing.              |
 | make fmt          | Apply code formatting.                                     |
 | make docker-build | Build the local container image.                           |
 | make clean        | Remove this project's build outputs.                       |
+
+Linux, macOS, and Windows CI all run `make ci`. Windows uses GNU Make and Git Bash,
+with `PYTHON=python` to select the installed Python interpreter.
+Install the minimum toolchain with `rustup toolchain install 1.85.0 --profile minimal`
+before running `make ci` locally.
 
 ## LICENSE
 
