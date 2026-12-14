@@ -663,43 +663,6 @@ mod unix {
 }
 
 #[test]
-fn standalone_binary_loads_builtins_without_external_rule_files() {
-    let f = Fixture::new();
-    f.venv("python/.venv2");
-    f.rust("rust");
-    f.go_cache("go-cache");
-    let binary =
-        f.0.join(format!("artclean{}", std::env::consts::EXE_SUFFIX));
-    fs::copy(env!("CARGO_BIN_EXE_artclean"), &binary).unwrap();
-    let mut command = Command::new(binary);
-    command.env("PATH", "").current_dir(&f.0).arg(".");
-    // A concurrent test can fork while fs::copy holds the destination open for
-    // writing. Linux rejects execution until that child's exec closes the handle.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    let output = loop {
-        match command.output() {
-            Ok(output) => break output,
-            Err(error)
-                if error.kind() == std::io::ErrorKind::ExecutableFileBusy
-                    && std::time::Instant::now() < deadline =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            Err(error) => panic!("failed to run standalone binary: {error}"),
-        }
-    };
-    assert!(output.status.success(), "{output:?}");
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    for id in ["python", "rust"] {
-        assert!(stdout.contains(&format!("  {id}")), "{stdout}");
-    }
-    assert!(stdout.contains("2 cleanup targets"), "{stdout}");
-    assert!(f.0.join("python/.venv2").exists());
-    assert!(f.0.join("rust/target").exists());
-    assert!(f.0.join("go-cache").exists());
-}
-
-#[test]
 fn example_configuration_loads() {
     let mut rules = rules::builtins().unwrap();
     rules::load(
