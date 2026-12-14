@@ -118,11 +118,6 @@ Requires Rust 1.85 or newer and make. Packaging and release tests also require P
 | make docker-build    | Build the local container image.                          |
 | make clean           | Remove this project's build outputs.                      |
 
-Linux, macOS, and Windows CI all run `make ci`. Windows uses GNU Make and Git Bash,
-with `PYTHON=python` to select the installed Python interpreter.
-Install the minimum toolchain with `rustup toolchain install 1.85.0 --profile minimal`
-before running `make ci` locally.
-
 ## LICENSE
 
 [MIT license](LICENSE).
