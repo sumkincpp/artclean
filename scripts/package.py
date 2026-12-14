@@ -53,6 +53,8 @@ def main():
                 info.uid = info.gid = 0
                 info.uname = info.gname = ""
                 info.mode = 0o755 if info.mode & 0o111 else 0o644
+                # Preserve file bytes, including LF or CRLF; text-mode I/O would
+                # translate line endings on Windows and change archived content.
                 with path.open("rb") as source:
                     package.addfile(info, source)
     else:
