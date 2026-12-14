@@ -44,9 +44,12 @@ jobs:
       - name: Generate release notes
         if: github.ref_type == 'tag'
         uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        env:
+          GIT_CLIFF_TAG: ${{ github.ref_name }}
         with:
           version: v2.14.2
-          args: --offline --current --strip header --output dist/release-notes.md
+          # --current fails when multiple tags point to the checked-out commit.
+          args: --offline --latest --strip header --output dist/release-notes.md
       - name: Preview full changelog on manual branch builds
         if: github.ref_type != 'tag'
         run: cp dist/CHANGELOG.md dist/release-notes.md
