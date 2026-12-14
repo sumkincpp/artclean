@@ -35,7 +35,9 @@ class PackageTests(unittest.TestCase):
     def write(self, name, content):
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        # Byte-sensitive fixtures must choose EOLs explicitly: the Windows default
+        # translates LF to CRLF.
+        path.write_text(content, encoding="utf-8", newline="\n")
         return path
 
     def git(self, *args):
@@ -80,7 +82,7 @@ class PackageTests(unittest.TestCase):
     def test_source_includes_updated_manifests_rules_and_changelog_only(self):
         for name in ["Cargo.toml", "Cargo.lock"]:
             path = self.root / name
-            path.write_text(path.read_text().replace("1.2.3", "1.2.4"), encoding="utf-8")
+            self.write(name, path.read_text(encoding="utf-8").replace("1.2.3", "1.2.4"))
         self.write("target/release/artclean", "binary")
         self.write("dist/old-release.tar.gz", "old package")
         self.write("untracked.txt", "local file")
@@ -98,7 +100,10 @@ class PackageTests(unittest.TestCase):
             lock = tomllib.loads(archive.extractfile(prefix + "Cargo.lock").read().decode())
             self.assertEqual(manifest["package"]["version"], "1.2.4")
             self.assertEqual(lock["package"][0]["version"], "1.2.4")
-            self.assertEqual(archive.extractfile(prefix + "CHANGELOG.md").read(), b"# Changelog\n")
+            self.assertEqual(
+                archive.extractfile(prefix + "CHANGELOG.md").read(),
+                (self.root / "dist/CHANGELOG.md").read_bytes(),
+            )
             self.assertEqual(archive.getmember(prefix + "src/main.rs").mode, 0o644)
         self.assert_checksum(artifact)
 
