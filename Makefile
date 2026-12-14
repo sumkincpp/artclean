@@ -9,7 +9,7 @@ DOCKER ?= docker
 IMAGE ?= artclean
 TAG ?= local
 
-.PHONY: help build dist changelog ci test test-versioning test-msrv check fmt docker-build clean
+.PHONY: help build dist dist-source changelog ci test test-versioning test-msrv check fmt docker-build clean
 
 help: ## Show available commands
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  make %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -17,20 +17,23 @@ help: ## Show available commands
 build: ## Build the release binary
 	$(CARGO) build --release --locked
 
-dist: build ## Package the host binary and checksum in dist/ (Python 3.11+)
+dist: build ## Copy the host binary and checksum to dist/
 	$(PYTHON) scripts/package.py
+
+dist-source: ## Archive tracked sources and checksum in dist/
+	$(PYTHON) scripts/package.py --source
 
 changelog: ## Generate dist/CHANGELOG.md with git-cliff
 	mkdir -p dist
 	$(GIT_CLIFF) --offline --config cliff.toml --output dist/CHANGELOG.md
 
-ci: test check test-versioning test-msrv ## Run all CI checks (Python 3.11+ and minimum Rust toolchain)
+ci: test check test-versioning test-msrv ## Run all CI checks, including minimum Rust compatibility
 
 test: ## Run unit and integration tests
 	$(CARGO) test --locked
 
-test-versioning: ## Run release versioning tests (Python 3.11+)
-	$(PYTHON) -m unittest discover -s tests -p 'test_release_version.py'
+test-versioning: ## Run release versioning and packaging tests
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
 
 test-msrv: ## Test with the minimum Rust toolchain (MSRV=1.85.0)
 	$(CARGO) +$(MSRV) test --locked
