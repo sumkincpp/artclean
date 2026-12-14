@@ -2,6 +2,9 @@
 header = "# Changelog\n\n"
 body = """
 {% if version %}## {{ version }}{% else %}## Unreleased{% endif %}
+{% if previous.version and version %}
+Full commit log can be found at [{{ previous.version }}...{{ version }}](https://github.com/sumkincpp/artcleaner/compare/{{ previous.version }}...{{ version }}).
+{% endif %}
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group }}
 
