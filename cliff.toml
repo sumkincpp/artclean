@@ -9,7 +9,7 @@ Full commit log can be found at [{{ previous.version }}...{{ version }}](https:/
 ### {{ group }}
 
 {% for commit in commits -%}
-- {{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+- {% if commit.breaking %}**BREAKING** {% endif %}{% if group == "Core functionality" %}[{% if commit.raw_message is starting_with("feat") %}Feature{% elif commit.raw_message is starting_with("fix") %}Fix{% else %}Performance{% endif %}] {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}{% if commit.author.name %} by {{ commit.author.name }}{% endif %} ({{ commit.id | truncate(length=7, end="") }})
 {% endfor %}
 {% endfor %}
 """
@@ -23,9 +23,11 @@ use_branch_tags = true
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+([+-].*)?$'
 sort_commits = "newest"
 commit_parsers = [
-    { message = "^feat", group = "Features" },
-    { message = "^fix", group = "Fixes" },
-    { message = "^perf", group = "Performance" },
-    { message = "^docs", group = "Documentation" },
+    { message = '^(feat|fix|perf)(\([^)]*\))?!?:', group = "Core functionality" },
+    { message = '^docs?(\([^)]*\))?!?:', group = "Documentation" },
+    { message = '^tests?(\([^)]*\))?!?:', group = "Testing" },
+    { message = '^ci(\([^)]*\))?!?:', group = "CI" },
+    { message = '^build(\([^)]*\))?!?:', group = "Build and packaging" },
+    { message = '^(refactor|style|chore|revert)(\([^)]*\))?!?:', group = "Maintenance" },
     { message = ".*", group = "Other changes" },
 ]
