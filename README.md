@@ -87,16 +87,16 @@ To load additional rules use `--config rules.toml`, see [examples/rules.toml](ex
 - Rules match artifact folders and optionally declare a cleanup command; see the [rule reference](rules/README.md).
 - Go project cleanup has an unknown size and is skipped when Go is unavailable.
 
-## Docker
+## Container images
+
+Published releases provide images for Linux amd64 and arm64 at [ghcr.io/sumkincpp/artcleaner](https://ghcr.io/sumkincpp/artcleaner).
 
 ```sh
-make docker-build
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD:/work" artclean:local /work
+  -v "$PWD:/work" ghcr.io/sumkincpp/artcleaner:latest /work
 ```
 
-Non-root scratch image. Add `--delete --yes` to clean. Without installed cleanup tools,
-matched artifact folders are removed directly and project commands are skipped.
+Build locally with `make docker-build` and use `artclean:local` as the image name.
 
 ## Development
 
